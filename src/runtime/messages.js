@@ -1,6 +1,5 @@
 import { client } from "./client.js";
 import { Events } from "discord.js";
-import { keywordAlertMatches, sendKeywordAlert } from "../community/keywordAlerts.js";
 import { ensureAshenMembersDiscussion, refreshAshenMembersPostInfo } from "../guild/showcase.js";
 import { languageByChannel } from "../guild/languages.js";
 import {
@@ -40,10 +39,6 @@ function queueMessageEvent(event, getMessage, handle) {
 
 queueMessageEvent(Events.MessageCreate, message => message, async message => {
   if (!message.guild || message.author.bot || message.webhookId) return;
-  if (keywordAlertMatches(message.content).length) {
-    console.log("🔎 Live keyword detected:", message.channelId, message.id);
-  }
-  void sendKeywordAlert(message).catch(error => console.error("❌ Keyword monitor:", error));
 
   if (await ensureAshenMembersDiscussion(message)) return;
   if (languageByChannel(message.channel.id)) await handleGeneralMessageCreate(message);
