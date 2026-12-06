@@ -1,3 +1,4 @@
+import { client } from "../runtime/client.js";
 import { markEventSent, wasEventSent } from "../runtime/database.js";
 import { SCHEDULED_EVENTS, chicagoParts, dateKey, eventApplies, eventTimeForDate } from "./schedule.js";
 import {
@@ -37,6 +38,20 @@ async function processScheduledEvent(event, parts) {
   await markEventSent(persistentKey);
 }
 
+async function sendShugNightReminder(parts) {
+  const key = dateKey(parts) + ":night:private:1451794009872797850";
+  if (await wasEventSent(key)) return;
+  // Claim before sending to avoid duplicate private notifications on retries.
+  await markEventSent(key);
+  try {
+    const user = await client.users.fetch("1451794009872797850");
+    await user.send("🌌 Night Conquest is starting now, Shug!");
+    console.log("✅ Private Night Conquest reminder delivered.");
+  } catch (error) {
+    console.warn("⚠️ Private Night Conquest reminder failed:", error.code || error.message);
+  }
+}
+
 async function checkSchedule() {
   if (schedulerRunning) return;
   schedulerRunning = true;
@@ -51,6 +66,7 @@ async function checkSchedule() {
       const late = currentMinutes - (hour * 60 + minute);
       if (late < 0 || late > 3) continue;
       try {
+        if (event.key === "night") await sendShugNightReminder(now).catch(error => console.error("Private reminder error:", error));
         await processScheduledEvent(event, now);
       } catch (error) {
         console.error(`❌ Scheduled event error (${event.key}):`, error);
