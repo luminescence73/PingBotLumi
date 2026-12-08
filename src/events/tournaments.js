@@ -63,9 +63,9 @@ async function transitionTournament(state, { activeDate, round, phase, voteEndsA
   return result.rowCount > 0;
 }
 
-export async function startTournamentVote(state, actorId) {
+export async function startTournamentVote(state, actorId, round = state.round + 1) {
   const tournament = TOURNAMENTS[state.tournament];
-  const round = state.round + 1;
+  if (!Number.isInteger(round) || round <= state.round || round > tournament.rounds || state.phase !== "battle") return false;
   const voteEndsAt = new Date(Date.now() + tournament.voteMinutes * 60 * 1000);
   const opened = await transitionTournament(state, {
     activeDate: dateKey(chicagoParts()), round, phase: "voting", voteEndsAt
@@ -241,7 +241,7 @@ The tournament battle is underway.
 Ashen staff will manually open **Vote 1** when the battle is ready.`
           : `# BATTLE IN PROGRESS
 
-## ROUND ${state.round} COMPLETE
+## ROUND ${state.round} VOTING CLOSED
 
 Voting is closed while the battle plays out.
 The next voting round will open manually when the battle is ready.`
@@ -265,7 +265,7 @@ The next voting round will open manually when the battle is ready.`
       .setDescription(
         `# FINAL BATTLE
 
-## ALL 4 VOTING ROUNDS COMPLETE
+## FINAL VOTING ROUND CLOSED
 
 The last battle is underway.
 When it ends, staff can close Tournament Mode and return to the normal event board.`
@@ -285,6 +285,8 @@ When it ends, staff can close Tournament Mode and return to the normal event boa
       )
     );
   }
+
+  rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("tournament_override").setLabel("Staff Override").setStyle(ButtonStyle.Secondary)));
 
   return {
     embeds: [embed],
