@@ -251,15 +251,7 @@ The next voting round will open manually when the battle is ready.`
         value: `Staff will manually open **Round ${nextRound}** when the battle is ready.`
       });
 
-    rows.push(
-      new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId("tournament_next")
-          .setLabel(`Start Vote ${nextRound}`)
 
-          .setStyle(ButtonStyle.Success)
-      )
-    );
   } else if (state.phase === "final_battle") {
     embed
       .setDescription(
@@ -275,18 +267,10 @@ When it ends, staff can close Tournament Mode and return to the normal event boa
         value: "When the final battle ends, staff can finish Tournament Mode and return the board to the normal upcoming-event view."
       });
 
-    rows.push(
-      new ActionRowBuilder().addComponents(
-        new ButtonBuilder()
-          .setCustomId("tournament_finish")
-          .setLabel("Finish Tournament")
 
-          .setStyle(ButtonStyle.Primary)
-      )
-    );
   }
 
-  rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("tournament_override").setLabel("Staff Override").setStyle(ButtonStyle.Secondary)));
+  rows.push(new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId("tournament_override").setLabel("Tournament Controls").setStyle(ButtonStyle.Secondary)));
 
   return {
     embeds: [embed],
