@@ -3,7 +3,6 @@ import { client } from "./client.js";
 import { Events } from "discord.js";
 import { BOT_NAME } from "../shared/discord.js";
 import { initDatabase, pool } from "./database.js";
-import { startKeywordHistoryScan } from "../community/keywordAlerts.js";
 import { cleanupLegacySocialCompanions } from "../translation/social.js";
 import {
   cleanupLegacyWelcomePanels,
@@ -53,9 +52,6 @@ async function onReady(readyClient) {
     return;
   }
 
-  // Start keyword monitoring as soon as its database is ready.
-  startKeywordHistoryScan();
-  console.log("🔎 Keyword monitoring scheduled immediately after database initialization.");
 
   await cleanupLegacySocialCompanions().catch(error => {
     console.error("⚠️ Legacy social translation cleanup:", error.message);
