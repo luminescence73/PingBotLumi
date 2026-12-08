@@ -1,5 +1,5 @@
 import { isStaff } from "../guild/access.js";
-import { MessageFlags } from "discord.js";
+import { MessageFlags, ActionRowBuilder, ButtonBuilder, ButtonStyle } from "discord.js";
 import { finishTournament, getActiveTournamentState, startTournamentVote } from "./tournaments.js";
 import { TOURNAMENTS } from "../../roleConfig.js";
 
@@ -27,4 +27,33 @@ export async function tournamentFinish(interaction) {
   return interaction.editReply(finished
     ? "Tournament closed. The War Board has returned to the standard schedule."
     : "Tournament state changed before your request could be applied.");
+}
+
+export async function tournamentOverride(interaction) {
+  const member = await interaction.guild.members.fetch(interaction.user.id);
+  if (!isStaff(member)) return interaction.reply({content:"Staff only.",flags:MessageFlags.Ephemeral});
+  const state = await getActiveTournamentState();
+  if (!state) return interaction.reply({content:"No active tournament.",flags:MessageFlags.Ephemeral});
+  const token = [state.tournament, state.round, state.phase, new Date(state.updated_at).getTime()].join(":");
+  const buttons = [];
+  if (state.phase === "battle") {
+    for (let round = state.round + 1; round <= TOURNAMENTS[state.tournament].rounds; round++) {
+      buttons.push(new ButtonBuilder().setCustomId("tourney_override:"+token+":"+round).setLabel("Open Vote "+round).setStyle(ButtonStyle.Primary));
+    }
+  }
+  buttons.push(new ButtonBuilder().setCustomId("tourney_override:"+token+":finish").setLabel("Confirm End Tournament").setStyle(ButtonStyle.Danger));
+  return interaction.reply({content:"Staff override: open a later vote to bypass missed rounds, or confirm ending the tournament now. Skipped votes will not be opened.",components:[new ActionRowBuilder().addComponents(buttons)],flags:MessageFlags.Ephemeral});
+}
+
+export async function tournamentOverrideAction(interaction) {
+  const member = await interaction.guild.members.fetch(interaction.user.id);
+  if (!isStaff(member)) return interaction.reply({content:"Staff only.",flags:MessageFlags.Ephemeral});
+  const state = await getActiveTournamentState();
+  const [, tournament, round, phase, updated, action] = interaction.customId.split(":");
+  if (!state || state.tournament !== tournament || String(state.round) !== round || state.phase !== phase || String(new Date(state.updated_at).getTime()) !== updated) {
+    return interaction.update({content:"Tournament changed. Reopen Staff Override.",components:[]});
+  }
+  await interaction.deferUpdate();
+  const ok = action === "finish" ? await finishTournament(state) : await startTournamentVote(state, interaction.user.id, Number(action));
+  return interaction.editReply({content:ok ? (action === "finish" ? "Tournament closed." : "Vote "+action+" opened; intervening votes bypassed.") : "Tournament changed. Reopen Staff Override.",components:[]});
 }
