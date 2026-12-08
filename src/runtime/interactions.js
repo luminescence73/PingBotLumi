@@ -39,7 +39,7 @@ import {
   settingsTournamentsSelect
 } from "../guild/settings.js";
 import { conquestSecondRun, conquestSecondRunSelect } from "../events/staffConquest.js";
-import { tournamentFinish, tournamentNext } from "../events/staffTournaments.js";
+import { tournamentFinish, tournamentNext, tournamentOverride, tournamentOverrideAction } from "../events/staffTournaments.js";
 import { client } from "./client.js";
 import { Events, MessageFlags } from "discord.js";
 import { handleConquestIntelInteraction } from "../../conquestIntel.js";
@@ -68,6 +68,7 @@ const buttons = new Map(Object.entries({
   settings_playstyle: settingsPlaystyle,
   settings_social: settingsSocial,
   conquest_second_run: conquestSecondRun,
+  tournament_override: tournamentOverride,
   tournament_next: tournamentNext,
   tournament_finish: tournamentFinish
 }));
@@ -98,6 +99,7 @@ client.on(Events.InteractionCreate, async interaction => {
     if (await handleSocialTranslationButton(interaction)) return;
     if (await handleConquestIntelInteraction(interaction, { client, pool, isStaff })) return;
 
+    if (interaction.isButton() && interaction.customId.startsWith("tourney_override:")) return await tournamentOverrideAction(interaction);
     const routes = interaction.isButton() ? buttons
       : interaction.isStringSelectMenu() ? selectMenus
       : interaction.isModalSubmit() ? modals : null;
