@@ -1,3 +1,4 @@
+import { trustedAshenGuild } from "../runtime/guild-scope.js";
 import { PLAYSTYLE, REMINDERS, SOCIAL, STAFF_ROLES, TOURNAMENTS } from "../../roleConfig.js";
 import { CHANNELS, LANGUAGE_CHANNELS } from "../../guildConfig.js";
 import { client } from "../runtime/client.js";
@@ -53,35 +54,15 @@ export function isStaff(member) {
 }
 
 export function getGuild() {
-  const byKnownChannel =
-    client.channels.cache.get(CHANNELS.START_HERE)?.guild ||
-    client.channels.cache.get(WELCOME_CATEGORY_ID)?.guild;
-
-  return byKnownChannel || client.guilds.cache.first() || null;
+  return trustedAshenGuild(client);
 }
 
 export async function resolveAshenGuild(guildOverride = null) {
-  if (guildOverride?.id) return guildOverride;
-
-  const cached =
-    client.channels.cache.get(CHANNELS.START_HERE)?.guild ||
-    client.channels.cache.get(WELCOME_CATEGORY_ID)?.guild;
-
-  if (cached) return cached;
-
-  const startHere = await client.channels
-    .fetch(CHANNELS.START_HERE)
-    .catch(() => null);
-
-  if (startHere?.guild) return startHere.guild;
-
-  const welcomeCategory = await client.channels
-    .fetch(WELCOME_CATEGORY_ID)
-    .catch(() => null);
-
-  if (welcomeCategory?.guild) return welcomeCategory.guild;
-
-  return client.guilds.cache.first() || null;
+  // Refresh only the known Ashen anchor, never inspect other servers.
+  const guild = trustedAshenGuild(client) ||
+    (await client.channels.fetch(CHANNELS.START_HERE).catch(() => null))?.guild;
+  if (!guild || (guildOverride && guildOverride.id !== guild.id)) return null;
+  return guild;
 }
 
 export async function refreshAshenSidebarReferences(guildOverride = null) {

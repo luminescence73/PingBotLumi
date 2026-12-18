@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Collection, Events } from "discord.js";
-import { LANGUAGE_CHANNELS } from "../guildConfig.js";
+import { CHANNELS, LANGUAGE_CHANNELS } from "../guildConfig.js";
 import { client } from "../src/runtime/client.js";
 import { pool } from "../src/runtime/database.js";
 import "../src/runtime/messages.js";
@@ -15,13 +15,15 @@ test("translated General preserves mentions, replies and attachments and orders 
   const requests = new Map();
   const channels = new Map();
   const guild = { id: "guild", channels: { cache: new Collection() } };
+  client.channels.cache.set(CHANNELS.START_HERE, {guild});
+  t.after(() => client.channels.cache.delete(CHANNELS.START_HERE));
   client.user = { id: "vestra" };
   t.after(() => { client.user = null; });
   t.mock.method(console, "log", () => {});
   const errors = [];
   t.mock.method(console, "error", (...error) => errors.push(error));
   for (const info of Object.values(LANGUAGE_CHANNELS)) {
-    const channel = { id: info.channel, isTextBased: () => true };
+    const channel = { guild, id: info.channel, isTextBased: () => true };
     const webhook = {
       id: `hook-${info.code}`, owner: client.user, name: "Vestra Translator",
       send: async payload => {

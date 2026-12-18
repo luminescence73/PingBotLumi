@@ -1,3 +1,4 @@
+import { inAshenGuild } from "../runtime/guild-scope.js";
 import { BRAND_COLOR, emojiKey, limitText, safeDisplayName } from "../shared/discord.js";
 import { CHANNELS } from "../../guildConfig.js";
 import { client } from "../runtime/client.js";
@@ -15,11 +16,11 @@ function reactionStringFromMessage(message) {
 }
 
 async function upsertHighlight(sourceMessage, score, reactionText = "") {
-  if (!sourceMessage || sourceMessage.author?.bot) return;
+  if (!inAshenGuild(client, sourceMessage) || sourceMessage.author?.bot) return;
   if (sourceMessage.channel.id === CHANNELS.HIGHLIGHTS) return;
 
   const highlightChannel = await client.channels.fetch(CHANNELS.HIGHLIGHTS).catch(() => null);
-  if (!highlightChannel?.isTextBased()) return;
+  if (!inAshenGuild(client, highlightChannel) || !highlightChannel?.isTextBased()) return;
 
   const existing = await pool.query(
     "SELECT * FROM highlights WHERE source_message_id = $1",
@@ -67,7 +68,8 @@ export async function removeHighlight(sourceMessageId) {
   const row = result.rows[0];
   if (!row) return;
   const channel = await client.channels.fetch(CHANNELS.HIGHLIGHTS).catch(() => null);
-  if (channel?.isTextBased()) {
+  if (!inAshenGuild(client, channel) || !channel?.isTextBased()) return;
+  {
     const message = await channel.messages.fetch(row.highlight_message_id).catch(() => null);
     if (message) await message.delete().catch(() => {});
   }
@@ -92,14 +94,14 @@ export async function maybeHighlightGroup(groupId) {
   const row = group.rows[0];
   if (!row) return;
   const channel = await client.channels.fetch(row.source_channel_id).catch(() => null);
-  if (!channel?.isTextBased()) return;
+  if (!inAshenGuild(client, channel) || !channel?.isTextBased()) return;
   const source = await channel.messages.fetch(row.source_message_id).catch(() => null);
   if (!source) return;
   await upsertHighlight(source, total, reactionText);
 }
 
 export async function maybeHighlightNative(message) {
-  if (!message || message.author?.bot) return;
+  if (!inAshenGuild(client, message) || message.author?.bot) return;
   const total = [...message.reactions.cache.values()].reduce((sum, r) => sum + (r.count || 0), 0);
   if (total < HIGHLIGHT_REACTION_THRESHOLD) return;
   await upsertHighlight(message, total, reactionStringFromMessage(message));

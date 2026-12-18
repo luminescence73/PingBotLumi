@@ -1,3 +1,4 @@
+import { inAshenGuild } from "../runtime/guild-scope.js";
 import { LANGUAGE_KEYS, languageByChannel } from "../guild/languages.js";
 import { client } from "../runtime/client.js";
 import { pool } from "../runtime/database.js";
@@ -120,7 +121,7 @@ async function reactionSummary(groupId) {
 
 async function editTranslatedCopy(row, content, allowedMentions = { parse: [] }) {
   const channel = await client.channels.fetch(row.channel_id).catch(() => null);
-  if (!channel?.isTextBased()) return;
+  if (!inAshenGuild(client, channel) || !channel?.isTextBased()) return;
   const webhook = await getTranslationWebhook(channel);
   try {
     await webhook.editMessage(row.message_id, { content: limitText(content, 1990), allowedMentions });
@@ -146,7 +147,7 @@ async function createTranslatedCopy(message, groupId, sourceKey, targetKey, repl
   const targetInfo = LANGUAGE_CHANNELS[targetKey];
   const sourceInfo = LANGUAGE_CHANNELS[sourceKey];
   const targetChannel = await client.channels.fetch(targetInfo.channel);
-  if (!targetChannel?.isTextBased()) throw new Error(`${targetInfo.name} channel unavailable`);
+  if (!inAshenGuild(client, targetChannel) || !targetChannel?.isTextBased()) throw new Error(`${targetInfo.name} channel unavailable`);
 
   const base = await translatedBaseContent(message, sourceKey, targetKey, replyToGroupId);
 
@@ -186,6 +187,7 @@ async function createTranslatedCopy(message, groupId, sourceKey, targetKey, repl
 }
 
 export async function handleGeneralMessageCreate(message) {
+  if (!inAshenGuild(client, message)) return;
   const sourceEntry = languageByChannel(message.channel.id);
   if (!sourceEntry) return;
   const [sourceKey] = sourceEntry;
@@ -233,6 +235,7 @@ export async function handleGeneralMessageCreate(message) {
 }
 
 export async function handleGeneralMessageUpdate(message) {
+  if (!inAshenGuild(client, message)) return;
   const mapping = await getGroupByMessageId(message.id);
   if (!mapping?.is_source) return;
 
@@ -269,7 +272,7 @@ export async function deleteTranslatedGroup(groupId) {
   );
   for (const row of copies.rows) {
     const channel = await client.channels.fetch(row.channel_id).catch(() => null);
-    if (!channel?.isTextBased()) continue;
+    if (!inAshenGuild(client, channel) || !channel?.isTextBased()) continue;
     try {
       const webhook = await getTranslationWebhook(channel);
       await webhook.deleteMessage(row.message_id);

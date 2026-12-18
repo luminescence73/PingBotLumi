@@ -1,3 +1,4 @@
+import { CHANNELS } from "../guildConfig.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { client } from "../src/runtime/client.js";
@@ -8,10 +9,13 @@ import { startTournamentVote, closeTournamentVote, finishTournament } from "../s
 import { TOURNAMENTS } from "../roleConfig.js";
 
 test("translated edit retains reply link, attachment and reactions; deletion removes copies",async t=>{
+ const guild={id:"guild"};
+ client.channels.cache.set(CHANNELS.START_HERE,{guild});
+ t.after(()=>client.channels.cache.delete(CHANNELS.START_HERE));
  const edits=[],deletes=[],queries=[];
  const row={message_id:"copy",channel_id:"test-copy-channel",language_key:"spanish",base_content:"Old"};
  const hook={editMessage:async(...x)=>edits.push(x),deleteMessage:async x=>deletes.push(x)};
- t.mock.method(client.channels,"fetch",async()=>({id:row.channel_id,isTextBased:()=>true,fetchWebhooks:async()=>[],createWebhook:async()=>hook}));
+ t.mock.method(client.channels,"fetch",async()=>({guild,id:row.channel_id,isTextBased:()=>true,fetchWebhooks:async()=>[],createWebhook:async()=>hook}));
  t.mock.method(globalThis,"fetch",async()=>({ok:true,json:async()=>({data:{translations:[{translatedText:"Hola"}]}})}));
  t.mock.method(pool,"query",async(sql,args)=>{
   queries.push({sql,args});
@@ -32,18 +36,23 @@ test("translated edit retains reply link, attachment and reactions; deletion rem
  assert.ok(queries.some(x=>x.sql.startsWith("DELETE FROM translation_groups")));
 });
 test("highlights respect threshold, update existing post and remove deleted source",async t=>{
+ const guild = {id:"ashen-fixture"};
+ client.channels.cache.set(CHANNELS.START_HERE,{guild});
+ t.after(()=>client.channels.cache.delete(CHANNELS.START_HERE));
  let stored=false;const sent=[],edited=[],deleted=[];
  const highlight={id:"highlight",edit:async x=>edited.push(x),delete:async()=>deleted.push(true)};
- t.mock.method(client.channels,"fetch",async()=>({isTextBased:()=>true,send:async x=>{sent.push(x);return highlight},messages:{fetch:async()=>highlight}}));
+ t.mock.method(client.channels,"fetch",async()=>({guild,isTextBased:()=>true,send:async x=>{sent.push(x);return highlight},messages:{fetch:async()=>highlight}}));
  t.mock.method(pool,"query",async sql=>{
   if(sql.startsWith("SELECT"))return {rows:stored?[{highlight_message_id:"highlight"}]:[]};
   if(sql.includes("INSERT INTO highlights"))stored=true;
   if(sql.startsWith("DELETE"))stored=false;
   return {rows:[]};
  });
- const msg={id:"source",channel:{id:"social"},author:{username:"Tester",displayAvatarURL:()=>"https://example.com/avatar.png"},content:"Test highlight",url:"https://discord.com/channels/1/2/3",createdAt:new Date(),attachments:new Map(),reactions:{cache:new Map([["a",{emoji:{name:"👍"},count:3}]])}};
+ const msg={id:"source",guild,channel:{id:"social"},author:{username:"Tester",displayAvatarURL:()=>"https://example.com/avatar.png"},content:"Test highlight",url:"https://discord.com/channels/1/2/3",createdAt:new Date(),attachments:new Map(),reactions:{cache:new Map([["a",{emoji:{name:"👍"},count:3}]])}};
  await maybeHighlightNative(msg);assert.equal(sent.length,0);
  msg.reactions.cache.get("a").count=4;
+ await maybeHighlightNative({...msg,guild:{id:"lumivibe-fixture"}});assert.equal(sent.length,0);
+ await maybeHighlightNative({...msg,guild:undefined});assert.equal(sent.length,0);
  await maybeHighlightNative(msg);assert.equal(sent.length,1);
  await maybeHighlightNative(msg);assert.equal(edited.length,1);
  await removeHighlight(msg.id);assert.equal(deleted.length,1);assert.equal(stored,false);

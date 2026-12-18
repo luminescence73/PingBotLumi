@@ -45,6 +45,12 @@ client.once(Events.ClientReady, onReady);
 async function onReady(readyClient) {
   console.log(`✅ ${BOT_NAME} online as ${readyClient.user.tag}`);
 
+  const ashenGuild = await resolveAshenGuild().catch(() => null);
+  if (!ashenGuild) {
+    console.error("Vestra blocked startup: configured Ashen guild could not be resolved.");
+    return;
+  }
+
   try {
     await initDatabase();
   } catch (error) {
@@ -60,8 +66,6 @@ async function onReady(readyClient) {
   await cleanupLegacyWelcomePanels().catch(error => {
     console.error("⚠️ Legacy panel cleanup:", error.message);
   });
-
-  const ashenGuild = await resolveAshenGuild().catch(() => null);
 
   await refreshAshenSidebarReferences(ashenGuild).catch(error => {
     console.error("⚠️ Ashen sidebar read-only check:", error.message);

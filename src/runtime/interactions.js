@@ -1,3 +1,4 @@
+import { inAshenGuild } from "./guild-scope.js";
 import { handleSocialTranslationButton } from "../translation/social.js";
 import { staffPingRefresh } from "../events/pingLog.js";
 import { adminApplyTheme, adminSyncIntroductions } from "../guild/admin.js";
@@ -95,6 +96,7 @@ const selectMenus = new Map(Object.entries({
 }));
 
 client.on(Events.InteractionCreate, async interaction => {
+  if (!inAshenGuild(client, interaction)) return;
   try {
     if (await handleSocialTranslationButton(interaction)) return;
     if (await handleConquestIntelInteraction(interaction, { client, pool, isStaff })) return;

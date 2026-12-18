@@ -1,3 +1,4 @@
+import { inAshenGuild } from "./guild-scope.js";
 import { client } from "./client.js";
 import { Events } from "discord.js";
 import { ensureAshenMembersDiscussion, refreshAshenMembersPostInfo } from "../guild/showcase.js";
@@ -26,6 +27,7 @@ const pendingMessages = new Map();
 function queueMessageEvent(event, getMessage, handle) {
   client.on(event, (...args) => {
     const message = getMessage(...args);
+    if (!inAshenGuild(client, message)) return;
     const previous = pendingMessages.get(message.id) || Promise.resolve();
     const next = previous.then(() => handle(message)).catch(error => {
       console.error(`❌ ${event} handler:`, error);
@@ -46,7 +48,7 @@ queueMessageEvent(Events.MessageCreate, message => message, async message => {
 
 queueMessageEvent(Events.MessageUpdate, (_, message) => message, async message => {
   if (message.partial) message = await message.fetch();
-  if (!message.guild || message.author?.bot || message.webhookId) return;
+  if (!inAshenGuild(client, message) || !message.guild || message.author?.bot || message.webhookId) return;
   await refreshAshenMembersPostInfo(message);
   if (languageByChannel(message.channel.id)) await handleGeneralMessageUpdate(message);
 });
@@ -69,7 +71,7 @@ queueMessageEvent(Events.MessageDelete, message => message, async message => {
 });
 
 async function handleReactionChange(reaction, user, adding) {
-  if (user.bot) return;
+  if (user.bot || !inAshenGuild(client, reaction.message)) return;
   if (reaction.partial) await reaction.fetch();
 
   try {
@@ -77,6 +79,8 @@ async function handleReactionChange(reaction, user, adding) {
   } catch {
     if (reaction.message.partial) await reaction.message.fetch();
   }
+
+  if (!inAshenGuild(client, reaction.message)) return;
 
   // Old reaction-role panels still work.
   await reactionRole(reaction, user, adding).catch(() => {});

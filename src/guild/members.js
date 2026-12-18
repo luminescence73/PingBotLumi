@@ -1,3 +1,4 @@
+import { inAshenGuild } from "../runtime/guild-scope.js";
 import { client } from "../runtime/client.js";
 import { Events } from "discord.js";
 import { ASHEN_WARRIORS, LANGUAGES } from "./access.js";
@@ -10,7 +11,7 @@ import { PLAYSTYLE, REMINDERS, SOCIAL, TOURNAMENTS } from "../../roleConfig.js";
 import { recordStaffPingAudit } from "../events/pingLog.js";
 
 client.on(Events.GuildMemberAdd, async member => {
-  if (member.user.bot) return;
+  if (!inAshenGuild(client, member) || member.user.bot) return;
   try {
     await member.roles.add(ASHEN_WARRIORS);
     console.log(`✅ Ashen Warriors added to ${member.user.tag}`);
@@ -21,7 +22,7 @@ client.on(Events.GuildMemberAdd, async member => {
 });
 
 client.on(Events.GuildMemberRemove, async member => {
-  if (member.user.bot) return;
+  if (!inAshenGuild(client, member) || member.user.bot) return;
   await setupGuildMembersPanel().catch(() => {});
 });
 
@@ -30,7 +31,7 @@ function itemByEmoji(group, emoji) {
 }
 
 export async function reactionRole(reaction, user, adding) {
-  if (user.bot) return;
+  if (user.bot || !inAshenGuild(client, reaction.message)) return;
   if (reaction.partial) await reaction.fetch();
   const message = reaction.message;
   if (!message.guild) return;
@@ -98,7 +99,7 @@ export async function reactionRole(reaction, user, adding) {
 
 // Staff-only audit of event role subscriptions from onboarding, settings and staff.
 client.on(Events.GuildMemberUpdate, (previous, current) => {
-  if (!current?.guild || current.user?.bot) return;
+  if (!inAshenGuild(client, current) || current.user?.bot) return;
   const monitored = [...Object.values(REMINDERS), ...Object.values(TOURNAMENTS)];
   const added = [], removed = [];
   for (const item of monitored) {

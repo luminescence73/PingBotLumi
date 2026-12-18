@@ -380,7 +380,7 @@ async function resolveGuild(client, remindersChannelId) {
     if (channel?.guild) return channel.guild;
   }
 
-  return client.guilds.cache.first() || null;
+  return null;
 }
 
 async function ensureChannels(client, remindersChannelId, staffRoles) {

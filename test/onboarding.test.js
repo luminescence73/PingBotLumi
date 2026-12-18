@@ -27,7 +27,9 @@ test("existing onboarding buttons and menus persist choices and protect staff ro
   const id = "200000001";
   const roles = rolesFor([STAFF_ROLES.ADMIN, LANGUAGE_CHANNELS.english.role, ASHEN_WARRIORS]);
   const member = { id, roles };
-  const guild = { members: { fetch: async () => member }, channels: { fetch: async () => null } };
+  const guild = { id: "ashen-fixture", members: { fetch: async () => member }, channels: { fetch: async () => null } };
+  client.channels.cache.set(CHANNELS.START_HERE, {guild});
+  t.after(() => client.channels.cache.delete(CHANNELS.START_HERE));
   const reply = [];
   const [dispatch] = client.listeners(Events.InteractionCreate);
   async function click(customId, values) {

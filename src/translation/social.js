@@ -1,3 +1,4 @@
+import { inAshenGuild } from "../runtime/guild-scope.js";
 import { CHANNELS, LANGUAGE_CHANNELS } from "../../guildConfig.js";
 import { IMPORTANT_CATEGORY_ID, SOCIAL_CATEGORY_ID, WELCOME_CATEGORY_ID } from "../guild/access.js";
 import { pool } from "../runtime/database.js";
@@ -56,7 +57,7 @@ export async function cleanupLegacySocialCompanions() {
 
   for (const row of result.rows) {
     const channel = await client.channels.fetch(row.channel_id).catch(() => null);
-    if (!channel?.isTextBased()) continue;
+    if (!inAshenGuild(client, channel) || !channel?.isTextBased()) continue;
 
     const companion = await channel.messages.fetch(row.companion_message_id).catch(() => null);
     if (!companion) continue;
